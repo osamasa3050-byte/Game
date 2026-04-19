@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لعبة الترابيع - استحواذ</title>
+<style>
+body { font-family: Arial; background:#111; color:#fff; text-align:center; }
+#grid { display:grid; gap:4px; justify-content:center; margin-top:20px; }
+.cell {
+  width:40px; height:40px;
+  background:#333;
+  border-radius:6px;
+  cursor:pointer;
+}
+.controls { margin-top:15px; }
+button { padding:8px 15px; margin:5px; border:none; border-radius:6px; cursor:pointer;}
+</style>
+</head>
+
+<body>
+
+<h1>🎮 لعبة الترابيع</h1>
+
+<div class="controls">
+عدد الفرق: <input id="teamsCount" type="number" value="2" min="2" max="4">
+<button onclick="startGame()">ابدأ</button>
+<button onclick="resetGame()">إعادة</button>
+</div>
+
+<div id="teamsSetup"></div>
+
+<h2 id="turn"></h2>
+<div id="grid"></div>
+
+<h3 id="score"></h3>
+
+<script>
+let gridSize = 8;
+let grid = [];
+let teams = [];
+let current = 0;
+
+function startGame(){
+  let count = document.getElementById("teamsCount").value;
+  teams = [];
+  for(let i=0;i<count;i++){
+    teams.push({
+      name: "فريق " + (i+1),
+      color: randomColor(),
+      score:0
+    });
+  }
+  current = 0;
+  createGrid();
+  updateUI();
+}
+
+function createGrid(){
+  grid = [];
+  let gridDiv = document.getElementById("grid");
+  gridDiv.innerHTML="";
+  gridDiv.style.gridTemplateColumns = `repeat(${gridSize},40px)`;
+
+  for(let i=0;i<gridSize*gridSize;i++){
+    let cell = document.createElement("div");
+    cell.className="cell";
+    cell.dataset.index = i;
+    cell.onclick = () => play(i);
+    grid.push(null);
+    gridDiv.appendChild(cell);
+  }
+}
+
+function play(index){
+  if(grid[index] !== null) return;
+
+  let positions = getPositions(index);
+  positions.forEach(i=>{
+    if(i>=0 && i<grid.length){
+      grid[i] = current;
+    }
+  });
+
+  updateGrid();
+  calculateScore();
+  current = (current+1)%teams.length;
+  updateUI();
+}
+
+function getPositions(index){
+  let x = index % gridSize;
+  let y = Math.floor(index / gridSize);
+
+  let pos = [index];
+  if(x>0) pos.push(index-1);
+  if(x<gridSize-1) pos.push(index+1);
+  if(y>0) pos.push(index-gridSize);
+  if(y<gridSize-1) pos.push(index+gridSize);
+
+  return pos;
+}
+
+function updateGrid(){
+  let cells = document.querySelectorAll(".cell");
+  cells.forEach((c,i)=>{
+    if(grid[i] !== null){
+      c.style.background = teams[grid[i]].color;
+    }
+  });
+}
+
+function calculateScore(){
+  teams.forEach(t=>t.score=0);
+  grid.forEach(owner=>{
+    if(owner!==null) teams[owner].score++;
+  });
+}
+
+function updateUI(){
+  document.getElementById("turn").innerText =
+    "الدور: " + teams[current].name;
+
+  let scoreText="";
+  teams.forEach(t=>{
+    scoreText += `${t.name}: ${t.score} | `;
+  });
+  document.getElementById("score").innerText = scoreText;
+}
+
+function resetGame(){
+  location.reload();
+}
+
+function randomColor(){
+  return "#" + Math.floor(Math.random()*16777215).toString(16);
+}
+</script>
+
+</body>
+</html>
